@@ -14,6 +14,9 @@ export function createState() {
     fuel: MISSIONS[0].fuel,
     hull: 100,
     score: 0,
+    combo: 0,            // clean-centre ring streak, pays bonus points
+    bestCombo: 0,
+    inThermal: false,
     time: 0,
     message: "",
     messageTimer: 0,
@@ -48,6 +51,9 @@ export function startMission(state, index) {
   state.fuel = state.mission.fuel;
   state.hull = 100;
   state.score = 0;
+  state.combo = 0;
+  state.bestCombo = 0;
+  state.inThermal = false;
   state.time = 0;
   state.screen = "flight";
   state.attract = false;

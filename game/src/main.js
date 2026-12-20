@@ -11,6 +11,9 @@ import {
   drawClouds, drawPlaneShadow, drawRings, drawSky, drawTerrain, makeCamera,
 } from "./render.js";
 import { drawDebrief, drawHud, drawPaused, drawTitle } from "./hud.js";
+import { createWeather, stepWeather, drawWeatherChip, drawRain } from "./weather.js";
+import { createRadioLog, watchFlight, drawRadioLog } from "./radiolog.js";
+import { createLedger, observeFlight, drawLedger, drawLedgerStrip } from "./scoring.js";
 import {
   drawBirdFlocks, drawContrailsAndSpeed, drawThermalColumns, drawVignetteAndGrade,
 } from "./effects.js";
@@ -134,6 +137,11 @@ function draw() {
   if (state.screen === "title") drawTitle(ctx, state);
   else {
     drawHud(ctx, state);
+    drawRain(ctx, state, VIEW_W, VIEW_H);
+    drawWeatherChip(ctx, state, VIEW_W);
+    drawRadioLog(ctx, state, VIEW_H);
+    drawLedgerStrip(ctx, state, VIEW_W, VIEW_H);
+    drawLedger(ctx, state, VIEW_W, VIEW_H);
     if (state.screen === "paused") drawPaused(ctx);
     if (state.screen === "landed" || state.screen === "crashed") drawDebrief(ctx, state);
   }
@@ -165,6 +173,15 @@ function frame(now) {
   handleKeys();
   accumulator += dt;
   while (accumulator >= FIXED_DT) {
+    if (state._systemsMission !== state.missionIndex) {
+      state._systemsMission = state.missionIndex;
+      state.weather = createWeather(state.mission, (state.missionIndex || 0) + 3);
+      state.radioLog = createRadioLog();
+      state.ledger = createLedger();
+    }
+    stepWeather(state.weather, FIXED_DT, state.time || 0);
+    watchFlight(state.radioLog, state);
+    observeFlight(state.ledger, state, FIXED_DT);
     if (state.screen === "flight") stepFlight(state, input, FIXED_DT, audio);
     else if (state.screen === "title") stepAttract(FIXED_DT);
     else {

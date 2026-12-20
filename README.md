@@ -34,7 +34,7 @@ Click a sortie card (or press 1/2/3) and press ENTER to take off.
 
 - `game/` — the playable game (`index.html` + `src/*.js`, one job per file:
   config, missions, world, state, input, physics, render, aircraft, hud,
-  effects, audio, main)
+  effects, audio, weather, radiolog, scoring, main)
 - `main.ts` — Node 22 hand-in program; writes `game/`, `screenshots/` and
   `dossier.json` (via the kit's `vendor/makefun-game.ts`, unchanged) to
   `/output` or `$MAKEFUN_OUTPUT_DIR`

@@ -14,6 +14,12 @@ lit aurora — with chase and cockpit cameras, a full HUD (altitude, speed and
 heading tapes, compass, minimap chart), lit instruments, gear/flaps/brake,
 wind and gusts, hull damage and a graded debrief.
 
+v2 adds a clean-centre combo: thread a ring inside its dashed inner guide
+and the streak pays +60 per level, reset by a sloppy edge pass. Visible
+thermal columns genuinely lift the plane (ride one to save fuel), with
+wingtip contrails, bird flocks, numbered ring badges, roads and river
+glitter, and a landing-light beam on final.
+
 ## Play
 
 Serve `game/` with any static HTTP server and open `index.html` in desktop
@@ -28,7 +34,7 @@ Click a sortie card (or press 1/2/3) and press ENTER to take off.
 
 - `game/` — the playable game (`index.html` + `src/*.js`, one job per file:
   config, missions, world, state, input, physics, render, aircraft, hud,
-  audio, main)
+  effects, audio, main)
 - `main.ts` — Node 22 hand-in program; writes `game/`, `screenshots/` and
   `dossier.json` (via the kit's `vendor/makefun-game.ts`, unchanged) to
   `/output` or `$MAKEFUN_OUTPUT_DIR`

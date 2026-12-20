@@ -11,6 +11,9 @@ import {
   drawClouds, drawPlaneShadow, drawRings, drawSky, drawTerrain, makeCamera,
 } from "./render.js";
 import { drawDebrief, drawHud, drawPaused, drawTitle } from "./hud.js";
+import {
+  drawBirdFlocks, drawContrailsAndSpeed, drawThermalColumns, drawVignetteAndGrade,
+} from "./effects.js";
 
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
@@ -105,6 +108,7 @@ function beginFlight(index) {
   audio.unlock();
   startMission(state, index);
   state.camera = "chase";
+  state.mouseSteer = false;
 }
 
 function draw() {
@@ -115,12 +119,16 @@ function draw() {
   const cam = makeCamera(state);
   drawSky(ctx, state, cam);
   drawTerrain(ctx, state, cam);
+  drawThermalColumns(ctx, state, cam);
   drawRings(ctx, state, cam);
   drawPlaneShadow(ctx, state, cam);
+  drawBirdFlocks(ctx, state, cam);
   drawClouds(ctx, state, cam);
   if (state.screen === "crashed") drawCrashSmoke(ctx);
   if (state.camera === "cockpit" && state.screen !== "title") drawCockpit(ctx, state);
   else drawAircraftChase(ctx, state);
+  drawContrailsAndSpeed(ctx, state);
+  drawVignetteAndGrade(ctx, state);
   ctx.restore();
 
   if (state.screen === "title") drawTitle(ctx, state);
@@ -185,9 +193,33 @@ window.__aurora = {
       state.rings[0].passed = true; state.rings[1].passed = true;
       state.activeRing = 2;
       // move the active ring onto the approach line so ring + runway share the frame
-      Object.assign(state.rings[2], { x: -420, z: -4150, alt: 640, headingDeg: 16 });
+      Object.assign(state.rings[2], { x: -932, z: -4504, alt: 660, headingDeg: 19 });
       state.score = 740; state.fuel = 78; state.hull = 100; state.time = 96;
-      state.message = "Ring 3 of 5 — gold beacon ahead, runway 36 beyond";
+      state.combo = 2; state.bestCombo = 2;
+      state.message = "Ring 3 of 5 — thread the dashed centre, runway 36 beyond";
+      state.messageTimer = 30;
+    } else if (name === "canyon") {
+      beginFlight(1);
+      const p = state.plane;
+      Object.assign(p, { x: 2350, z: -7150, alt: 1180, headingDeg: 322, pitchDeg: -1.2,
+        bankDeg: -19, speed: 134, throttle: 0.72, vspeedFpm: -180, gearDown: false, flaps: 0 });
+      state.rings[0].passed = true;
+      state.activeRing = 1;
+      Object.assign(state.rings[1], { x: 1304, z: -5811, alt: 1150, headingDeg: 322 });
+      state.score = 980; state.combo = 1; state.bestCombo = 1;
+      state.fuel = 68; state.hull = 100; state.time = 74;
+      state.message = "Canyon Parcel — low ring between the peaks, gusts on the nose";
+      state.messageTimer = 30;
+    } else if (name === "final-approach") {
+      beginFlight(0);
+      const p = state.plane;
+      Object.assign(p, { x: -1180, z: -5650, alt: 540, headingDeg: 15, pitchDeg: -2.6,
+        bankDeg: 2, speed: 96, throttle: 0.38, vspeedFpm: -430, gearDown: true, flaps: 2 });
+      state.rings.forEach((r) => { r.passed = true; });
+      state.activeRing = state.rings.length;
+      state.score = 1960; state.combo = 3; state.bestCombo = 3;
+      state.fuel = 44; state.hull = 100; state.time = 196;
+      state.message = "Final approach runway 36 — gear down, flaps landing, gentle sink";
       state.messageTimer = 30;
     } else if (name === "title") {
       state.screen = "title"; state.attract = true; state.missionIndex = 0;
@@ -198,11 +230,12 @@ window.__aurora = {
       beginFlight(2);
       const p = state.plane;
       Object.assign(p, { x: -300, z: -6500, alt: 700, headingDeg: 4, pitchDeg: -2.0,
-        bankDeg: 3, speed: 104, throttle: 0.50, vspeedFpm: -360, gearDown: true, flaps: 2 });
+        bankDeg: 1, speed: 104, throttle: 0.50, vspeedFpm: -360, gearDown: true, flaps: 2 });
       Object.assign(state.rings[5], { x: -60, z: -4700, alt: 610, headingDeg: 3 });
       state.rings.forEach((r, i) => { r.passed = i < 5; });
       state.activeRing = 5;
-      state.score = 1680; state.fuel = 54; state.time = 188;
+      state.score = 1680; state.combo = 2; state.bestCombo = 2;
+      state.fuel = 54; state.time = 188;
       state.camera = "cockpit";
       state.message = "Final gold ring ahead — runway lights beyond, gear down";
       state.messageTimer = 30;

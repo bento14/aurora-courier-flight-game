@@ -5,9 +5,9 @@ import { VIEW_H, VIEW_W, clamp, pad3 } from "./config.js";
 
 export function drawAircraftChase(ctx, state) {
   const p = state.plane;
-  const cx = VIEW_W / 2 - 168, cy = VIEW_H * 0.63;
+  const cx = VIEW_W / 2 - 46, cy = VIEW_H * 0.66;
   const bank = p.bankDeg * Math.PI / 180;
-  const scale = state.screen === "crashed" ? 0.92 : 0.80;
+  const scale = state.screen === "crashed" ? 0.95 : 0.86;
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(bank * 0.82);
@@ -34,6 +34,18 @@ export function drawAircraftChase(ctx, state) {
   ctx.beginPath();
   ctx.moveTo(-338, 6); ctx.lineTo(-70, -22); ctx.lineTo(70, -22); ctx.lineTo(338, 6);
   ctx.lineTo(322, 30); ctx.lineTo(70, 8); ctx.lineTo(-70, 8); ctx.lineTo(-322, 30);
+  ctx.closePath(); ctx.fill();
+  // cream wing stripes + shaded trailing edge, so the wing reads built
+  ctx.fillStyle = "rgba(243,227,194,0.92)";
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(s * 236, -8); ctx.lineTo(s * 286, -1); ctx.lineTo(s * 282, 19);
+    ctx.lineTo(s * 232, 13); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = "rgba(120,36,24,0.55)";
+  ctx.beginPath();
+  ctx.moveTo(-322, 30); ctx.lineTo(-70, 8); ctx.lineTo(70, 8); ctx.lineTo(322, 30);
+  ctx.lineTo(316, 38); ctx.lineTo(70, 16); ctx.lineTo(-70, 16); ctx.lineTo(-316, 38);
   ctx.closePath(); ctx.fill();
   ctx.strokeStyle = "rgba(90,30,20,0.45)"; ctx.lineWidth = 2;
   for (const s of [-1, 1]) {
@@ -126,6 +138,26 @@ export function drawAircraftChase(ctx, state) {
   ctx.beginPath(); ctx.ellipse(0, 0, 15, 11, 0, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 
+  // landing-light beam when gear is down: a lit cone ahead of the nose
+  if (p.gearDown && !p.onGround && state.screen === "flight") {
+    const beam = ctx.createLinearGradient(0, -110, 0, -330);
+    beam.addColorStop(0, "rgba(255,240,190,0.34)");
+    beam.addColorStop(1, "rgba(255,240,190,0)");
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(-16, -112); ctx.lineTo(16, -112);
+    ctx.lineTo(118, -330); ctx.lineTo(-118, -330);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#fff3cf";
+    ctx.shadowColor = "#ffe9a8"; ctx.shadowBlur = 18;
+    ctx.beginPath(); ctx.arc(0, -112, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+  // registration on the rear fuselage
+  ctx.fillStyle = "rgba(40,60,80,0.75)";
+  ctx.font = "800 13px ui-monospace, monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("AC-36 · SKYPORT POST", 0, 86);
   // exhaust puffs
   if (!p.engineOut && state.screen === "flight") {
     ctx.fillStyle = "rgba(235,242,248,0.35)";

@@ -125,16 +125,17 @@ function drawTape(ctx, x, label, value, unit, step) {
   ctx.textAlign = "center";
   ctx.fillText(label, x + w / 2, y0 + h + 31);
   ctx.fillStyle = INK;
-  ctx.font = "800 24px ui-monospace, monospace";
-  ctx.fillText(`${value.toLocaleString("en-US")} ${unit}`, x + w / 2, y0 + h + 58);
+  const label2 = `${value.toLocaleString("en-US")} ${unit}`;
+  ctx.font = `800 ${label2.length > 7 ? 19 : 24}px ui-monospace, monospace`;
+  ctx.fillText(label2, x + w / 2, y0 + h + 58);
 }
 
 function drawMissionPanel(ctx, state) {
   const m = state.mission;
   ctx.fillStyle = "rgba(10,18,28,0.78)";
-  roundRect(ctx, 18, 18, 330, 118, 14); ctx.fill();
+  roundRect(ctx, 18, 18, 330, 152, 14); ctx.fill();
   ctx.strokeStyle = "rgba(255,205,120,0.4)";
-  roundRect(ctx, 18, 18, 330, 118, 14); ctx.stroke();
+  roundRect(ctx, 18, 18, 330, 152, 14); ctx.stroke();
   ctx.textAlign = "left";
   ctx.fillStyle = GOLD;
   ctx.font = "800 19px system-ui, sans-serif";
@@ -150,6 +151,12 @@ function drawMissionPanel(ctx, state) {
   const mm = String(Math.floor(state.time / 60)), ss = String(Math.floor(state.time % 60)).padStart(2, "0");
   ctx.fillText(`Score ${state.score}   ·   Time ${mm}:${ss} / par ${Math.floor(m.parSeconds / 60)}:${String(m.parSeconds % 60).padStart(2, "0")}`, 36, 102);
   ctx.fillText(`Wind ${m.windKnots} kt from ${pad3(m.windFromDeg)}°`, 36, 124);
+  if (state.combo > 0 || state.inThermal) {
+    ctx.fillStyle = state.inThermal ? "#ffe9a8" : GOLD;
+    ctx.font = "800 15px system-ui, sans-serif";
+    ctx.fillText(state.inThermal ? "▲ THERMAL LIFT — free climb"
+      : `★ COMBO x${state.combo} clean-centre bonus`, 36, 160);
+  }
   // ring pips
   state.rings.forEach((r, i) => {
     ctx.fillStyle = r.passed ? "#5ee696" : i === state.activeRing ? GOLD : "rgba(160,200,230,0.5)";

@@ -2,7 +2,7 @@
 // coast, river, fields, town, peaks and runway. Painter-sorted polygons,
 // no engine, no assets — every pixel is drawn from the world model.
 import { PALETTES, RING_RADIUS, RUNWAY, VIEW_H, VIEW_W, clamp } from "./config.js";
-import { PEAKS, biomeAt, cloudsAround, coastX, forestTrees, townBuildings } from "./world.js";
+import { PEAKS, biomeAt, cloudsAround, coastX, forestTrees, riverX, townBuildings } from "./world.js";
 import { hash2 } from "./random.js";
 
 export function makeCamera(state) {
@@ -142,6 +142,7 @@ export function drawTerrain(ctx, state, cam) {
     if (!started) { ctx.moveTo(s.x, s.y); started = true; } else ctx.lineTo(s.x, s.y);
   }
   ctx.stroke();
+  drawRoadsAndRiverShine(ctx, state, cam);
   drawPeaks(ctx, state, cam);
   drawTownAndTrees(ctx, state, cam);
   drawRunway(ctx, state, cam);
@@ -330,6 +331,37 @@ export function drawRings(ctx, state, cam) {
     ctx.shadowBlur = active ? 18 : 0;
     ctx.stroke();
     ctx.shadowBlur = 0;
+    if (active) {
+      // inner dashed guide ring: the clean-centre combo zone, made visible
+      ctx.beginPath();
+      for (let i = 0; i <= 36; i++) {
+        const a = i / 36 * Math.PI * 2;
+        const s2 = project(cam,
+          ring.x + right.x * Math.cos(a) * RING_RADIUS * 0.42,
+          ring.alt + Math.sin(a) * RING_RADIUS * 0.42,
+          ring.z + right.z * Math.cos(a) * RING_RADIUS * 0.42);
+        if (!s2) break;
+        if (i) ctx.lineTo(s2.x, s2.y); else ctx.moveTo(s2.x, s2.y);
+      }
+      ctx.setLineDash([7, 7]);
+      ctx.strokeStyle = "rgba(255,243,207,0.85)";
+      ctx.lineWidth = clamp(2600 / pts[0].z, 1.4, 5);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // numbered badge on top of the ring
+      const badge = project(cam, ring.x, ring.alt + RING_RADIUS + 60, ring.z);
+      if (badge) {
+        const br = clamp(30000 / badge.z, 11, 30);
+        ctx.fillStyle = "#ffcf4d";
+        ctx.strokeStyle = "rgba(90,55,0,0.8)"; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(badge.x, badge.y, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#3a2a00";
+        ctx.font = `900 ${br * 1.15}px system-ui, sans-serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(String(ring.index + 1), badge.x, badge.y + 1);
+        ctx.textBaseline = "alphabetic";
+      }
+    }
     // chevrons on the active ring
     if (active) {
       ctx.fillStyle = "#fff3cf";
@@ -360,9 +392,11 @@ export function drawClouds(ctx, state, cam) {
       const oy = (hash2(c.seed + 9, i) - 0.5) * w * 0.30 - Math.abs(ox) * 0.10;
       const r = w * (0.13 + hash2(c.seed, i + 20) * 0.15);
       ctx.fillStyle = oy > w * 0.05 ? pal.cloudShade : pal.cloud;
+      ctx.globalAlpha = 0.86;
       ctx.beginPath();
-      ctx.arc(s.x + ox, s.y + oy, r, 0, Math.PI * 2);
+      ctx.ellipse(s.x + ox, s.y + oy, r * 1.65, r * 0.60, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.globalAlpha = 1;
     }
   }
 }
@@ -377,4 +411,42 @@ export function drawPlaneShadow(ctx, state, cam) {
   ctx.beginPath();
   ctx.ellipse(s.x, s.y, w, w * 0.24, 0, 0, Math.PI * 2);
   ctx.fill();
+}
+
+function drawRoadsAndRiverShine(ctx, state, cam) {
+  const pal = PALETTES[state.mission.palette];
+  const p = state.plane;
+  // coast road + town road: pale ribbons with a dashed centreline feel
+  const roads = [
+    (z) => coastX(z) + 900,
+    (z) => 1650 + Math.sin(z / 4200) * 500,
+  ];
+  for (const roadX of roads) {
+    for (const [width, color] of [[46, pal.night ? "#3a4149" : "#8d9299"],
+                                  [7, pal.night ? "#c9b98a" : "#f2e7c8"]]) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width === 46 ? 5 : 1.8;
+      ctx.beginPath();
+      let started = false;
+      for (let z = p.z - 14000; z <= p.z + 14000; z += 700) {
+        const s = project(cam, roadX(z), 3, z);
+        if (!s) { started = false; continue; }
+        if (!started) { ctx.moveTo(s.x, s.y); started = true; }
+        else ctx.lineTo(s.x, s.y);
+      }
+      ctx.stroke();
+    }
+  }
+  // sun glitter down the river
+  ctx.strokeStyle = pal.night ? "rgba(170,210,255,0.55)" : "rgba(255,246,214,0.85)";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  let started = false;
+  for (let z = p.z - 14000; z <= p.z + 14000; z += 600) {
+    const s = project(cam, riverX(z) + Math.sin(z / 900 + state.time * 1.4) * 90, 3, z);
+    if (!s) { started = false; continue; }
+    if (!started) { ctx.moveTo(s.x, s.y); started = true; }
+    else ctx.lineTo(s.x, s.y);
+  }
+  ctx.stroke();
 }

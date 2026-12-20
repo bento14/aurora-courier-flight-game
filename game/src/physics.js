@@ -4,6 +4,7 @@
 import { KNOTS_TO_FTPS, MAX_SPEED, RING_RADIUS, STALL_SPEED, clamp, wrapDeg } from "./config.js";
 import { gradeFor } from "./state.js";
 import { onRunway, terrainHeightAt } from "./world.js";
+import { thermalLiftAt } from "./effects.js";
 
 export function stepFlight(state, input, dt, audio) {
   const p = state.plane, m = state.mission;
@@ -42,7 +43,9 @@ export function stepFlight(state, input, dt, audio) {
   const turnRate = p.onGround ? bankInput * 14
     : Math.tan(p.bankDeg * Math.PI / 180) * 1091 / Math.max(48, p.speed);
   p.headingDeg = wrapDeg(p.headingDeg + turnRate * dt);
-  let vspeed = Math.sin(p.pitchDeg * Math.PI / 180) * p.speed * KNOTS_TO_FTPS * 60;
+  const lift = thermalLiftAt(p);
+  state.inThermal = lift > 120;
+  let vspeed = Math.sin(p.pitchDeg * Math.PI / 180) * p.speed * KNOTS_TO_FTPS * 60 + lift;
   if (p.stalled) vspeed -= 1500;
   if (p.engineOut && !p.onGround) vspeed -= 420;
   p.vspeedFpm += (vspeed - p.vspeedFpm) * Math.min(1, dt * 2.2);
@@ -83,10 +86,16 @@ function checkRings(state, audio) {
     ring.passed = true;
     state.activeRing += 1;
     const centreBonus = Math.round(120 * (1 - d / RING_RADIUS));
-    state.score += 220 + centreBonus;
+    // Threading near the centre builds a combo streak; a sloppy edge
+    // pass resets it. Combo pays +60 per streak level on top.
+    const clean = d < RING_RADIUS * 0.42;
+    state.combo = clean ? state.combo + 1 : 0;
+    state.bestCombo = Math.max(state.bestCombo, state.combo);
+    const comboBonus = state.combo * 60;
+    state.score += 220 + centreBonus + comboBonus;
     state.message = state.activeRing >= state.rings.length
       ? "All rings threaded — land on runway 36, gear down, gentle sink"
-      : `Ring ${state.activeRing}/${state.rings.length}  +${220 + centreBonus} — next beacon lit`;
+      : `Ring ${state.activeRing}/${state.rings.length}  +${220 + centreBonus + comboBonus}${clean ? `  CLEAN CENTRE · COMBO x${state.combo}` : ""} — next beacon lit`;
     state.messageTimer = 4;
     audio.ring();
   }
